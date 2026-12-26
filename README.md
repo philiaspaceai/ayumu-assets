@@ -63,6 +63,8 @@ Empat pose utama selalu ada di tiap kostum: `kedip`, `melayang`, `peace`, dan `s
 
 Ini warna datar dari lembar karakter. Di gambar yang diarsir, warnanya bisa sedikit lebih gelap atau terang.
 
-## Hak cipta
+## Lisensi
 
-© Philia Space. Repo ini terbuka supaya mudah dilihat, tetapi gambarnya bukan aset bebas pakai. Selengkapnya di [LICENSE.md](LICENSE.md).
+Gambar Ayumu © Philia Space, [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id): boleh dibagikan dengan menyebut Philia Space, tidak untuk komersial, dan tidak dalam bentuk yang diubah. Fan art yang sopan dan nonkomersial juga boleh.
+
+Desain karakter dan warna dasarnya digambar tangan, sedangkan arsiran, pose lain, dan kostum acara dibuat dengan bantuan AI. Selengkapnya di [LICENSE.md](LICENSE.md).
