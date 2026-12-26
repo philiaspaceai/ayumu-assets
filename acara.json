@@ -1,0 +1,15 @@
+{
+  "catatan": "Folder kostum di pose/ dan tanggal tampilnya (bulan-hari, waktu setempat). dasar dipakai di luar tanggal acara mana pun.",
+  "acara": [
+    { "folder": "dasar", "nama": "Seragam biasa" },
+    { "folder": "tahun-baru", "nama": "Tahun Baru (お正月)", "mulai": "01-01", "sampai": "01-03" },
+    { "folder": "setsubun", "nama": "Setsubun (節分)", "mulai": "02-02", "sampai": "02-03" },
+    { "folder": "hinamatsuri", "nama": "Hinamatsuri (ひな祭り)", "mulai": "03-01", "sampai": "03-03" },
+    { "folder": "sakura", "nama": "Musim sakura (お花見)", "mulai": "03-25", "sampai": "04-05" },
+    { "folder": "tanabata", "nama": "Tanabata (七夕)", "mulai": "07-05", "sampai": "07-07" },
+    { "folder": "musim-panas", "nama": "Festival musim panas (夏祭り)", "mulai": "08-10", "sampai": "08-16" },
+    { "folder": "tsukimi", "nama": "Tsukimi (お月見)", "per_tahun": { "2027": ["09-13", "09-15"], "2028": ["10-01", "10-03"], "2029": ["09-20", "09-22"] } },
+    { "folder": "halloween", "nama": "Halloween (ハロウィン)", "mulai": "10-29", "sampai": "10-31" },
+    { "folder": "natal", "nama": "Natal (クリスマス)", "mulai": "12-24", "sampai": "12-26" }
+  ]
+}

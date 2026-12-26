@@ -1,0 +1,17 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Aset gambar Ayumu (歩夢), maskot Philia Space. Teks di repo ini berbahasa Indonesia. Susunan, syarat gambar, dan cara menambahnya ada di README.md.
+
+```bash
+pip install pillow
+python3 alat/siapkan.py             # buat siap-pakai/ dan galeri README
+python3 alat/siapkan.py --periksa   # periksa saja
+```
+
+- Tiap push yang mengubah `pose/` atau `acara.json` menjalankan `siapkan.yml`, yang meng-commit hasilnya sendiri. Tarik dulu (`git pull`) sebelum mengerjakan perubahan berikutnya.
+- Gambar di `pose/` adalah aslinya. Jangan diperkecil, dipotong, atau disimpan ulang dengan mutu lebih rendah. Mengompresnya boleh kalau pikselnya tetap sama persis (`oxipng`).
+- `siap-pakai/` dan bagian galeri di README ditulis oleh `siapkan.py`. Jangan diubah tangan.
+- Tiap proyek Philia Space berdiri sendiri. Aplikasi menyalin gambar yang dibutuhkan ke reponya, bukan mengambilnya dari sini saat dibangun atau dijalankan. Mengganti gambar di sini tidak mengubah aplikasi mana pun.
+- Repo ini publik. Hapus metadata foto (EXIF) sebelum commit, dan jangan menaruh bahan yang belum boleh dilihat orang.
