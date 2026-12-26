@@ -19,7 +19,7 @@ jobs:
       - run: python3 alat/siapkan.py
       - name: Simpan hasilnya
         run: |
-          git add siap-pakai README.md
+          git add siap-pakai galeri README.md
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

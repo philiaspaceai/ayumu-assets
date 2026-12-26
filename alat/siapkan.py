@@ -1,4 +1,4 @@
-"""Periksa semua gambar di pose/, setengah-badan/, dan chibi/, buat versi siap pakainya, dan perbarui galeri di README.
+"""Periksa semua gambar di pose/, setengah-badan/, dan chibi/, buat versi siap pakainya, lalu perbarui galeri/ dan tabelnya di README.
 
     python3 alat/siapkan.py            kerjakan
     python3 alat/siapkan.py --periksa  hanya memeriksa, gagal kalau ada yang salah atau belum disiapkan
@@ -8,11 +8,12 @@ Butuh Pillow. Gambar aslinya tidak pernah diubah.
 import hashlib, json, re, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 AKAR = Path(__file__).resolve().parent.parent
 SIAP, CATATAN, README = AKAR / 'siap-pakai', AKAR / 'siap-pakai' / 'sumber.json', AKAR / 'README.md'
-JENIS = {'pose': 'Pose', 'setengah-badan': 'Setengah badan', 'chibi': 'Chibi'}
+LEMBAR = AKAR / 'galeri'
+JENIS = {'pose': ('Pose', 'Seluruh badan'), 'setengah-badan': ('Setengah badan', 'Ekspresi dan gerakan tangan'), 'chibi': ('Chibi', 'Versi mungil')}
 UTAMA = ['kedip', 'melayang', 'peace', 'sambut']
 TINGGI = 1000   # tinggi versi siap pakai; gambar yang lebih kecil tidak diperbesar
 MINIMAL = 800   # tinggi badan terkecil yang diterima
@@ -44,25 +45,31 @@ def siapkan(f, ke):
     im.save(ke, quality=88, method=6)
 
 
-def gambar(jenis, folder, stem, tinggi):
-    return f'<a href="{jenis}/{folder}/{stem}.png"><img src="siap-pakai/{jenis}/{folder}/{stem}.webp" height="{tinggi}" alt="Ayumu {JENIS[jenis].lower()}, {stem.replace("-", " ")}"></a>'
+def berkas(jenis, folder):
+    """Nama gambar di satu folder kostum, pose utamanya lebih dulu."""
+    return sorted((f.stem for f in (AKAR / jenis / folder).glob('*.png')), key=lambda s: (UTAMA.index(s) if s in UTAMA else 99, s))
 
 
-def galeri(acara):
-    baris = []
-    for jenis, judul in JENIS.items():
-        ada = {a['folder']: sorted(f.stem for f in (AKAR / jenis / a['folder']).glob('*.png')) for a in acara}
-        if not any(ada.values()): continue
-        baris += [f'### {judul}', '']
-        for a in acara:
-            l = ada[a['folder']]
-            if not l: continue
-            baris += [f"**{a['nama']}**", '']
-            if jenis == 'pose':
-                l.sort(key=lambda s: (UTAMA.index(s) if s in UTAMA else 99, s)); baris += [' '.join(gambar(jenis, a['folder'], s, 240) for s in l), '']
-            else:
-                # Namanya ikut ditulis, karena ekspresinya banyak dan dicari menurut nama.
-                baris += ['<table>'] + ['<tr>' + ''.join(f'<td align="center">{gambar(jenis, a["folder"], s, 150)}<br>{s.replace("-", " ")}</td>' for s in l[n:n + 5]) + '</tr>' for n in range(0, len(l), 5)] + ['</table>', '']
+def lembar(jenis, acara):
+    """Semua gambar sejenis dalam satu lembar kecil, dengan nama berkasnya. Satu gambar jauh lebih ringan dibuka daripada puluhan."""
+    lebar, tinggi, kolom = (250, 290, 4) if jenis == 'pose' else (230, 230, 5); huruf, judul = ImageFont.load_default(17), ImageFont.load_default(26)
+    isi = [(a['folder'], l) for a in acara if (l := berkas(jenis, a['folder']))]
+    im = Image.new('RGB', (kolom * lebar, sum(56 + -(-len(l) // kolom) * (tinggi + 44) for _, l in isi)), '#fffdf4'); d = ImageDraw.Draw(im); y = 0
+    for folder, l in isi:
+        d.text((20, y + 16), folder, '#1d0b02', judul); y += 56
+        for n, s in enumerate(l):
+            x, b = n % kolom * lebar, y + n // kolom * (tinggi + 44); k = Image.open(SIAP / jenis / folder / f'{s}.webp').convert('RGBA'); k.thumbnail((lebar - 20, tinggi), Image.LANCZOS)
+            im.paste(k, (x + (lebar - k.width) // 2, b + tinggi - k.height), k); d.text((x + lebar / 2, b + tinggi + 20), s, '#1d0b02', huruf, 'mm')
+        y += -(-len(l) // kolom) * (tinggi + 44)
+    LEMBAR.mkdir(exist_ok=True); im.save(LEMBAR / f'{jenis}.webp', quality=80, method=6)
+
+
+def daftar(acara):
+    """Tabel di README: jumlah gambar tiap jenis dan tautannya."""
+    baris = ['| Jenis | Isi | Lihat semua |', '| --- | --- | --- |']
+    for jenis, (judul, ket) in JENIS.items():
+        l = [n for a in acara if (n := len(berkas(jenis, a['folder'])))]
+        if l: baris.append(f'| [{judul}]({jenis}/) | {ket}. {sum(l)} gambar, {len(l)} kostum | [galeri/{jenis}.webp](galeri/{jenis}.webp) |')
     return '\n'.join(baris)
 
 
@@ -87,11 +94,13 @@ def main():
         with ProcessPoolExecutor() as p: list(p.map(siapkan, *zip(*kerja)))
         print('dibuat', *(ke.relative_to(AKAR) for _, ke in kerja), sep='\n  ')
     sisa = [f for f in SIAP.rglob('*.webp') if f.relative_to(SIAP).as_posix().replace('.webp', '.png') not in baru]
-    t = README.read_text(); isi = re.sub(r'(<!-- galeri -->\n).*(<!-- /galeri -->)', lambda m: m[1] + galeri(acara) + '\n' + m[2], t, flags=re.S)
+    t = README.read_text(); isi = re.sub(r'(<!-- galeri -->\n).*(<!-- /galeri -->)', lambda m: m[1] + daftar(acara) + '\n' + m[2], t, flags=re.S)
+    kurang = [j for j in JENIS if (kerja or sisa or not (LEMBAR / f'{j}.webp').exists()) and any(n.startswith(j + '/') for n in baru)]
     if hanya:
-        if sisa or isi != t: sys.exit('Jalankan python3 alat/siapkan.py lalu commit hasilnya.')
+        if sisa or kurang or isi != t: sys.exit('Jalankan python3 alat/siapkan.py lalu commit hasilnya.')
     else:
         for f in sisa: f.unlink(); print('dihapus', f.relative_to(AKAR))
+        for j in kurang: lembar(j, acara)
         CATATAN.parent.mkdir(exist_ok=True); CATATAN.write_text(json.dumps(baru, indent=1) + '\n'); README.write_text(isi)
     print(f'{len(baru)} gambar beres')
 
