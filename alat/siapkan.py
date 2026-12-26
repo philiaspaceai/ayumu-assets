@@ -1,9 +1,9 @@
-"""Periksa semua gambar di pose/, buat versi siap pakainya, dan perbarui galeri di README.
+"""Periksa semua gambar di pose/, setengah-badan/, dan chibi/, buat versi siap pakainya, dan perbarui galeri di README.
 
     python3 alat/siapkan.py            kerjakan
     python3 alat/siapkan.py --periksa  hanya memeriksa, gagal kalau ada yang salah atau belum disiapkan
 
-Butuh Pillow. Gambar di pose/ tidak pernah diubah.
+Butuh Pillow. Gambar aslinya tidak pernah diubah.
 """
 import hashlib, json, re, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -11,7 +11,8 @@ from pathlib import Path
 from PIL import Image
 
 AKAR = Path(__file__).resolve().parent.parent
-POSE, SIAP, CATATAN, README = AKAR / 'pose', AKAR / 'siap-pakai', AKAR / 'siap-pakai' / 'sumber.json', AKAR / 'README.md'
+SIAP, CATATAN, README = AKAR / 'siap-pakai', AKAR / 'siap-pakai' / 'sumber.json', AKAR / 'README.md'
+JENIS = {'pose': 'Pose', 'setengah-badan': 'Setengah badan', 'chibi': 'Chibi'}
 UTAMA = ['kedip', 'melayang', 'peace', 'sambut']
 TINGGI = 1000   # tinggi versi siap pakai; gambar yang lebih kecil tidak diperbesar
 MINIMAL = 800   # tinggi badan terkecil yang diterima
@@ -43,23 +44,35 @@ def siapkan(f, ke):
     im.save(ke, quality=88, method=6)
 
 
+def gambar(jenis, folder, stem, tinggi):
+    return f'<a href="{jenis}/{folder}/{stem}.png"><img src="siap-pakai/{jenis}/{folder}/{stem}.webp" height="{tinggi}" alt="Ayumu {JENIS[jenis].lower()}, {stem.replace("-", " ")}"></a>'
+
+
 def galeri(acara):
     baris = []
-    for a in acara:
-        l = sorted((POSE / a['folder']).glob('*.png'), key=lambda f: (UTAMA.index(f.stem) if f.stem in UTAMA else 99, f.stem))
-        if l:
-            baris += [f"### {a['nama']}", '', ' '.join(f'<a href="pose/{a["folder"]}/{f.name}"><img src="siap-pakai/{a["folder"]}/{f.stem}.webp" height="240" alt="Ayumu, pose {f.stem}"></a>' for f in l), '']
-    belum = [f"{a['nama']} (`{a['folder']}`)" for a in acara if not any((POSE / a['folder']).glob('*.png'))]
-    return '\n'.join(baris + ([f"Belum ada gambarnya: {', '.join(belum)}."] if belum else []))
+    for jenis, judul in JENIS.items():
+        ada = {a['folder']: sorted(f.stem for f in (AKAR / jenis / a['folder']).glob('*.png')) for a in acara}
+        if not any(ada.values()): continue
+        baris += [f'### {judul}', '']
+        for a in acara:
+            l = ada[a['folder']]
+            if not l: continue
+            baris += [f"**{a['nama']}**", '']
+            if jenis == 'pose':
+                l.sort(key=lambda s: (UTAMA.index(s) if s in UTAMA else 99, s)); baris += [' '.join(gambar(jenis, a['folder'], s, 240) for s in l), '']
+            else:
+                # Namanya ikut ditulis, karena ekspresinya banyak dan dicari menurut nama.
+                baris += ['<table>'] + ['<tr>' + ''.join(f'<td align="center">{gambar(jenis, a["folder"], s, 150)}<br>{s.replace("-", " ")}</td>' for s in l[n:n + 5]) + '</tr>' for n in range(0, len(l), 5)] + ['</table>', '']
+    return '\n'.join(baris)
 
 
 def main():
     hanya = '--periksa' in sys.argv; acara = json.loads((AKAR / 'acara.json').read_text())['acara']; salah = []; baru = {}; kerja = []
     lama = json.loads(CATATAN.read_text()) if CATATAN.exists() else {}
-    for f in sorted(p for p in POSE.rglob('*') if p.is_file()):
-        nama = f.relative_to(POSE).as_posix()
-        if f.suffix != '.png' or nama.count('/') != 1:
-            salah.append(f'{nama}: harus pose/<kostum>/<pose>.png'); continue
+    for f in sorted(p for j in JENIS for p in (AKAR / j).rglob('*') if p.is_file()):
+        nama = f.relative_to(AKAR).as_posix()
+        if f.suffix != '.png' or nama.count('/') != 2:
+            salah.append(f'{nama}: harus <jenis>/<kostum>/<nama>.png'); continue
         if f.parent.name not in {a['folder'] for a in acara}:
             salah.append(f'{nama}: kostum "{f.parent.name}" belum ada di acara.json'); continue
         if s := periksa(f):

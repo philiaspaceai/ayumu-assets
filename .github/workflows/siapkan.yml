@@ -3,7 +3,7 @@ name: Siapkan
 on:
   push:
     branches: [main]
-    paths: [pose/**, acara.json, alat/**, .github/workflows/siapkan.yml]
+    paths: [pose/**, setengah-badan/**, chibi/**, acara.json, alat/**, .github/workflows/siapkan.yml]
 
 permissions:
   contents: write

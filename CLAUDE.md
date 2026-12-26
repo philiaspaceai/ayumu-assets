@@ -10,8 +10,10 @@ python3 alat/siapkan.py             # buat siap-pakai/ dan galeri README
 python3 alat/siapkan.py --periksa   # periksa saja
 ```
 
-- Tiap push yang mengubah `pose/` atau `acara.json` menjalankan `siapkan.yml`, yang meng-commit hasilnya sendiri. Tarik dulu (`git pull`) sebelum mengerjakan perubahan berikutnya.
-- Gambar di `pose/` adalah aslinya. Jangan diperkecil, dipotong, atau disimpan ulang dengan mutu lebih rendah. Mengompresnya boleh kalau pikselnya tetap sama persis (`oxipng`).
+- Gambar tersusun `<jenis>/<kostum>/<nama>.png`. Jenisnya (`pose`, `setengah-badan`, `chibi`) ada di `JENIS` dalam `siapkan.py`, dan kostumnya di `acara.json`. Jenis baru juga harus ditambahkan ke `paths` di `siapkan.yml`.
+- Kiriman pemilik repo biasanya zip dengan nama seperti `ayumu-chibi-06-lompat-gembira.png`. Buang awalan dan nomornya, kompres dengan `oxipng`, lalu pastikan pikselnya sama dengan aslinya.
+- Tiap push yang mengubah gambar atau `acara.json` menjalankan `siapkan.yml`, yang meng-commit hasilnya sendiri. Tarik dulu (`git pull`) sebelum mengerjakan perubahan berikutnya.
+- Gambar di luar `siap-pakai/` adalah aslinya. Jangan diperkecil, dipotong, atau disimpan ulang dengan mutu lebih rendah. Mengompresnya boleh kalau pikselnya tetap sama persis (`oxipng`).
 - `siap-pakai/` dan bagian galeri di README ditulis oleh `siapkan.py`. Jangan diubah tangan.
 - Tiap proyek Philia Space berdiri sendiri. Aplikasi menyalin gambar yang dibutuhkan ke reponya, bukan mengambilnya dari sini saat dibangun atau dijalankan. Mengganti gambar di sini tidak mengubah aplikasi mana pun.
 - Repo ini publik. Hapus metadata foto (EXIF) sebelum commit, dan jangan menaruh bahan yang belum boleh dilihat orang.
