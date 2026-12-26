@@ -6,13 +6,15 @@
 Butuh Pillow. Gambar di pose/ tidak pernah diubah.
 """
 import hashlib, json, re, sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from PIL import Image
 
 AKAR = Path(__file__).resolve().parent.parent
 POSE, SIAP, CATATAN, README = AKAR / 'pose', AKAR / 'siap-pakai', AKAR / 'siap-pakai' / 'sumber.json', AKAR / 'README.md'
 UTAMA = ['kedip', 'melayang', 'peace', 'sambut']
-TINGGI = 1000   # tinggi versi siap pakai
+TINGGI = 1000   # tinggi versi siap pakai; gambar yang lebih kecil tidak diperbesar
+MINIMAL = 800   # tinggi badan terkecil yang diterima
 SAMAR = 8       # titik setransparan ini (dari 255) tidak terlihat, jadi tidak dihitung sebagai bagian gambar
 
 
@@ -26,8 +28,8 @@ def periksa(f):
     k = kotak(im)
     if k is None or im.getchannel('A').resize((1, 1), Image.BOX).getpixel((0, 0)) > 250:
         return 'gambarnya kosong atau latarnya belum dihapus'
-    if k[3] - k[1] < TINGGI:
-        return f'badannya hanya {k[3] - k[1]} piksel, minimal {TINGGI}'
+    if k[3] - k[1] < MINIMAL:
+        return f'badannya hanya {k[3] - k[1]} piksel, minimal {MINIMAL}'
 
 
 def kotak(im):
@@ -37,7 +39,8 @@ def kotak(im):
 def siapkan(f, ke):
     im = Image.open(f); im = im.crop(kotak(im)); im.putalpha(im.getchannel('A').point(lambda a: a if a > SAMAR else 0))
     ke.parent.mkdir(parents=True, exist_ok=True)
-    im.resize((round(im.width * TINGGI / im.height), TINGGI), Image.LANCZOS).save(ke, quality=88, method=6)
+    im.thumbnail((im.width, TINGGI), Image.LANCZOS)
+    im.save(ke, quality=88, method=6)
 
 
 def galeri(acara):
@@ -51,7 +54,7 @@ def galeri(acara):
 
 
 def main():
-    hanya = '--periksa' in sys.argv; acara = json.loads((AKAR / 'acara.json').read_text())['acara']; salah = []; baru = {}
+    hanya = '--periksa' in sys.argv; acara = json.loads((AKAR / 'acara.json').read_text())['acara']; salah = []; baru = {}; kerja = []
     lama = json.loads(CATATAN.read_text()) if CATATAN.exists() else {}
     for f in sorted(p for p in POSE.rglob('*') if p.is_file()):
         nama = f.relative_to(POSE).as_posix()
@@ -64,9 +67,12 @@ def main():
         baru[nama] = hashlib.sha256(f.read_bytes()).hexdigest(); ke = SIAP / nama.replace('.png', '.webp')
         if lama.get(nama) != baru[nama] or not ke.exists():
             if hanya: salah.append(f'{nama}: versi siap pakainya belum dibuat')
-            else: siapkan(f, ke); print('dibuat', ke.relative_to(AKAR))
+            else: kerja.append((f, ke))
     if salah:
         sys.exit('\n'.join(['Ada yang perlu dibetulkan:'] + salah))
+    if kerja:
+        with ProcessPoolExecutor() as p: list(p.map(siapkan, *zip(*kerja)))
+        print('dibuat', *(ke.relative_to(AKAR) for _, ke in kerja), sep='\n  ')
     sisa = [f for f in SIAP.rglob('*.webp') if f.relative_to(SIAP).as_posix().replace('.webp', '.png') not in baru]
     t = README.read_text(); isi = re.sub(r'(<!-- galeri -->\n).*(<!-- /galeri -->)', lambda m: m[1] + galeri(acara) + '\n' + m[2], t, flags=re.S)
     if hanya:
